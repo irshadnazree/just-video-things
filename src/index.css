@@ -1,13 +1,8 @@
 /*
  * Theme, tokens and every control come from just-things-ui (imported before this file in
- * main.tsx). The Often Orange palette is picked by data-jt-palette on <html>, so this file sets
- * no accent and only arranges the page; colours, type, spacing and layers use the --jt-* tokens.
+ * main.tsx). Signal Index is the default palette (no data-jt-palette on <html>), so this file
+ * sets no accent and only arranges the page; colours, type, spacing and layers use --jt-* tokens.
  */
-:root {
-  /* Transparency checkerboard behind previews. */
-  --checker-a: light-dark(#ececea, #1d1f23);
-  --checker-b: light-dark(#ffffff, #25282d);
-}
 
 * {
   box-sizing: border-box;
@@ -20,7 +15,6 @@ body,
   margin: 0;
 }
 
-/* The page canvas carries the palette's ambient bloom (top left) and glow (bottom right), as in the just-things-ui playground. */
 body {
   background:
     radial-gradient(
@@ -53,15 +47,19 @@ code {
   font-family: inherit;
   font-size: inherit;
 }
+
 .good {
   color: var(--jt-good);
 }
+
 .bad {
   color: var(--jt-bad);
 }
+
 .error-text {
   color: var(--jt-bad);
 }
+
 .spacer {
   flex: 1;
 }
@@ -73,7 +71,6 @@ code {
 
 /* ---------- layout ---------- */
 
-/* The big cards are slightly see-through so the page gradient shows behind them. */
 .sidebar,
 .workspace,
 .empty-surface {
@@ -85,6 +82,7 @@ code {
   inherits: false;
   initial-value: 0px;
 }
+
 @keyframes settings-fade {
   from {
     --settings-fade: 80px;
@@ -104,7 +102,6 @@ code {
   height: 100%;
 }
 
-/* The header is AppHeader from just-things-ui; only its place in the grid is set here. */
 .app.app--single {
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
@@ -132,33 +129,27 @@ code {
   min-width: 0;
 }
 
-/*
- * Wide screens: the page never scrolls. Settings sit in an inset card (a Surface) whose settings
- * area scrolls on its own above the run bar; the work area keeps its own internal scrolling.
- */
 @media (min-width: 721px) {
   html,
   body,
   #root {
     overflow: hidden;
   }
+
   .app {
     height: 100dvh;
     overflow: hidden;
   }
+
   .sidebar {
     margin: var(--jt-space-4) 0 var(--jt-space-4) var(--jt-space-4);
   }
+
   .main {
     min-height: 0;
     overflow: hidden;
   }
-  /*
-   * The settings scroll inside the card with a hidden scrollbar and fade out above the run bar.
-   * The extra bottom padding lets the last setting scroll clear of the fade. Positioned so the
-   * hidden form inputs of the controls stay inside the scroll area instead of stretching the page.
-   * Scoped to the card so it outranks the base .settings padding further down.
-   */
+
   .sidebar .settings {
     position: relative;
     min-height: 0;
@@ -170,10 +161,7 @@ code {
     overflow-anchor: none;
     mask-image: linear-gradient(to bottom, #000 calc(100% - var(--settings-fade)), transparent);
   }
-  /*
-   * Where scroll-driven animations exist, the fade shrinks away over the last 80px of scrolling, so
-   * the end of the list needs no extra room and nothing is faded when there is nothing to scroll.
-   */
+
   @supports (animation-timeline: scroll()) {
     .sidebar .settings {
       --settings-fade: 0px;
@@ -184,10 +172,11 @@ code {
       animation-range: calc(100% - 80px) 100%;
     }
   }
+
   .sidebar .settings::-webkit-scrollbar {
     display: none;
   }
-  /* In the card the run bar is part of it: no glass, divider or shadow, and the card's corners for its controls. */
+
   .sidebar .run-bar {
     --jt-radius-control: inherit;
     --jt-radius-nest: inherit;
@@ -202,19 +191,19 @@ code {
 }
 
 @media (max-width: 720px) {
-  /* A flex column, not a grid, so the run bar can stick to the bottom of the whole page. */
   .app {
     display: flex;
     flex-direction: column;
     height: auto;
     min-height: 100%;
   }
-  /* Fill the screen so the run bar sits at the bottom even when the list is short. */
+
   .main {
     order: 1;
     flex: 1 0 auto;
     min-height: 70vh;
   }
+
   .run-bar {
     order: 3;
     position: sticky;
@@ -222,6 +211,7 @@ code {
     z-index: var(--jt-z-header);
     padding-bottom: calc(14px + env(safe-area-inset-bottom));
   }
+
   .run-bar.is-empty {
     display: none;
   }
@@ -234,11 +224,11 @@ code {
   overflow-y: auto;
   padding: var(--jt-space-3) var(--jt-space-4) var(--jt-space-2);
 }
-/* In the phone sheet, the sheet itself scrolls and pads. */
-/* Scroll anchoring would lock onto a node inside a collapsing accordion panel and jump; let the list follow the animation instead. */
+
 .settings-sheet {
   overflow-anchor: none;
 }
+
 .settings-sheet .settings {
   flex: none;
   overflow: visible;
@@ -257,6 +247,7 @@ code {
   gap: 8px;
   margin-bottom: 6px;
 }
+
 .preset-select {
   flex: 1;
 }
@@ -264,6 +255,7 @@ code {
 .section {
   padding: 18px 0;
 }
+
 .section-head {
   display: flex;
   align-items: center;
@@ -276,14 +268,14 @@ code {
   gap: 12px;
 }
 
-/* Advanced is a just-things-ui Accordion in its own card (Surface), set apart from the sections above. */
 .advanced {
   margin-top: var(--jt-space-2);
 }
-/* Contains the controls' hidden form inputs, so they collapse with the panel instead of holding the scroll height open. */
+
 .advanced-body {
   position: relative;
 }
+
 .advanced-body > .section:first-child {
   padding-top: var(--jt-space-1);
 }
@@ -294,27 +286,18 @@ code {
   color: var(--jt-ink-muted);
 }
 
-/* Rename tokens: two full rows on the same 4-column grid as the format chips, {name} spanning two. */
 .chip-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--jt-space-1-5);
 }
+
 .chip-row > * {
   min-width: 0;
 }
+
 .chip-row > :first-child {
   grid-column: span 2;
-}
-
-/* No colour picker in just-things-ui yet, so the native one stays. */
-input[type='color'] {
-  width: 44px;
-  height: var(--jt-control-h-md);
-  padding: 2px;
-  border: 1px solid var(--jt-control-border);
-  border-radius: var(--jt-radius-control);
-  background: var(--jt-control-bg);
 }
 
 .inline-fields {
@@ -322,9 +305,11 @@ input[type='color'] {
   align-items: center;
   gap: 8px;
 }
+
 .times {
   color: var(--jt-ink-muted);
 }
+
 .inline-fields > .jt-number-field {
   flex: 1;
   min-width: 0;
@@ -337,6 +322,7 @@ input[type='color'] {
   gap: var(--jt-space-2);
   font-size: var(--jt-text-md);
 }
+
 .folder-row > span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -357,14 +343,11 @@ fieldset:disabled {
   opacity: 0.6;
 }
 
-/* ---------- buttons ---------- */
+/* ---------- buttons & run bar ---------- */
 
-/* Buttons are Button from just-things-ui. The run bar's buttons span its width. */
 .run-button {
   width: 100%;
 }
-
-/* ---------- run bar ---------- */
 
 .run-bar {
   display: flex;
@@ -380,7 +363,7 @@ fieldset:disabled {
   gap: 2px;
   font-size: var(--jt-text-md);
 }
-/* Phones only: settings live in a sheet, so the bar says what will happen and opens it. */
+
 .run-settings {
   display: none;
   align-items: center;
@@ -388,6 +371,7 @@ fieldset:disabled {
   font-size: var(--jt-text-md);
   color: var(--jt-ink-muted);
 }
+
 .run-settings-text {
   flex: 1;
   min-width: 0;
@@ -395,15 +379,18 @@ fieldset:disabled {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .run-destination .destination {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
+
 @media (max-width: 720px) {
   .run-settings {
     display: flex;
   }
+
   .run-destination {
     display: none;
   }
@@ -413,19 +400,22 @@ fieldset:disabled {
   font-size: var(--jt-text-sm);
   font-weight: var(--jt-weight-control);
 }
-/* On wide screens the run bar carries the destination, so the panel doesn't repeat it. */
+
 .dest-in-panel {
   display: none;
 }
+
 @media (max-width: 720px) {
   .dest-in-panel {
     display: block;
   }
+
   .dest-in-panel .destination {
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
+
   .dest-in-panel .destination-label {
     display: none;
   }
@@ -441,9 +431,8 @@ fieldset:disabled {
   color: var(--jt-ink-muted);
 }
 
-/* ---------- empty state ---------- */
+/* ---------- workspace & empty state ---------- */
 
-/* Loaded work areas (convert queue, generator preview, video frames) sit in the same inset card as the empty state. */
 .workspace {
   flex: 1 1 0;
   display: flex;
@@ -453,11 +442,13 @@ fieldset:disabled {
   overflow: hidden;
   margin: 0 18px 18px;
 }
+
 @media (min-width: 721px) {
   .workspace {
     margin: var(--jt-space-4);
   }
 }
+
 @media (max-width: 720px) {
   .workspace {
     flex: 1 0 auto;
@@ -469,7 +460,7 @@ fieldset:disabled {
   display: flex;
   padding: 0 18px 18px;
 }
-/* Matches the settings card's inset so both cards line up top and bottom with an even gap. */
+
 @media (min-width: 721px) {
   .empty {
     min-height: 0;
@@ -477,63 +468,23 @@ fieldset:disabled {
     padding: var(--jt-space-4);
   }
 }
-/* The whole pane is the drop target, so it is drawn as one surface rather than a box in a void. */
+
 .empty-surface {
   flex: 1;
   display: grid;
   place-items: center;
   animation: rise var(--jt-duration-slow) var(--jt-ease-out) both;
 }
-.empty-surface--setup {
-  display: flex;
-  overflow-y: auto;
-}
-.video-setup {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jt-space-4);
-  width: 100%;
-  max-width: 540px;
-  margin: auto;
-  padding: var(--jt-space-6) var(--jt-space-4);
-}
-.video-setup--opening {
-  align-items: center;
-  text-align: center;
-}
-/* Shrinks to the frame's own shape under the height cap, so there are no letterbox bars. */
-.video-setup-poster {
-  position: relative;
-  width: min(100%, 260px * var(--poster-ar, 1.7778));
-  max-height: 260px;
-  margin-inline: auto;
-  overflow: hidden;
-  border-radius: var(--jt-radius-surface);
-  background: var(--jt-paper-2);
-}
-.video-setup-poster img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-.video-setup-title {
-  margin: 0;
-  font-size: var(--jt-text-lg);
-  font-weight: 600;
-}
-.video-setup-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: var(--jt-space-2);
-}
+
 .empty-hint {
   margin: var(--jt-space-2) 0 0;
   font-size: var(--jt-text-md);
 }
+
 .empty-settings {
   display: none;
 }
+
 @media (max-width: 720px) {
   .empty-settings {
     display: inline-flex;
@@ -550,6 +501,7 @@ fieldset:disabled {
   background: var(--jt-backdrop);
   pointer-events: none;
 }
+
 .drop-overlay-inner {
   padding: var(--jt-space-10) var(--jt-space-12);
   border: 2px dashed var(--jt-accent);
@@ -563,9 +515,10 @@ fieldset:disabled {
   display: flex;
   flex-direction: column;
   flex: 1 1 0;
-  min-height: min(240px, 40%);
+  min-height: min(260px, 44%);
   border-bottom: 1px solid var(--jt-line);
 }
+
 .preview.is-collapsed {
   flex: none;
   min-height: 0;
@@ -581,20 +534,27 @@ fieldset:disabled {
   font-size: 13px;
   min-height: 42px;
 }
+
+.preview-bar {
+  flex-wrap: wrap;
+}
+
 .preview.is-collapsed .preview-bar {
   border-bottom: 0;
 }
+
 .preview-title {
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  min-width: 0;
 }
+
 .preview-title .jt-muted {
   font-weight: var(--jt-weight-normal);
 }
 
-/* Holds the viewport and, when 1:1 overflows, the loader overlay so it never shifts layout. */
 .preview-body {
   position: relative;
   flex: 1;
@@ -602,6 +562,65 @@ fieldset:disabled {
   display: flex;
   flex-direction: column;
 }
+
+.preview-viewport {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: light-dark(#e9eaec, #0c0d10);
+  padding: var(--jt-space-2);
+}
+
+.preview-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: var(--jt-radius-nest);
+  background: #000;
+}
+
+.preview-audio-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--jt-space-3);
+  width: min(100%, 480px);
+  padding: var(--jt-space-4);
+}
+
+.preview-audio {
+  width: 100%;
+}
+
+.preview-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  display: grid;
+  place-items: center;
+}
+
+.preview-compare-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  background: #000;
+}
+
 .preview-loader-track {
   position: absolute;
   inset: 0;
@@ -609,22 +628,11 @@ fieldset:disabled {
   opacity: 1;
   transition: opacity 260ms var(--jt-ease);
 }
+
 .preview-loader-track.is-leaving {
   opacity: 0;
 }
-.zoom-fit .preview-loader-track > .preview-loader {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.zoom-actual .preview-loader-track > .preview-loader {
-  position: sticky;
-  top: 0;
-  left: 0;
-  inline-size: min(100%, var(--preview-vp-w, 100%));
-  block-size: min(100%, var(--preview-vp-h, 100%));
-  pointer-events: none;
-}
+
 .preview-spinner {
   position: absolute;
   inset: 0;
@@ -637,99 +645,17 @@ fieldset:disabled {
     opacity 260ms var(--jt-ease),
     transform 260ms var(--jt-ease);
 }
+
 @starting-style {
   .preview-spinner {
     opacity: 0;
     transform: scale(0.92);
   }
 }
+
 .preview-spinner.is-leaving {
   opacity: 0;
   transform: scale(0.92);
-}
-
-.preview-viewport {
-  flex: 1;
-  min-height: 0;
-  position: relative;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-}
-.preview-viewport.zoom-actual {
-  overflow: auto;
-}
-
-.preview-stage {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  cursor: ew-resize;
-  touch-action: none;
-  user-select: none;
-}
-@keyframes preview-stage-in {
-  from {
-    opacity: 0;
-    transform: scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-@keyframes preview-stage-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-.preview-stage.is-pending {
-  opacity: 0;
-  pointer-events: none;
-}
-.preview-stage.is-revealed {
-  animation: preview-stage-in 380ms var(--jt-ease) both;
-}
-.zoom-actual .preview-stage.is-revealed {
-  animation-name: preview-stage-fade;
-}
-@media (prefers-reduced-motion: reduce) {
-  .preview-spinner {
-    transition: opacity 260ms var(--jt-ease);
-  }
-  .preview-stage.is-revealed {
-    animation-name: preview-stage-fade;
-  }
-}
-.zoom-actual {
-  place-items: start;
-}
-.zoom-actual .preview-stage {
-  margin: auto;
-}
-
-.checker {
-  background-color: var(--checker-b);
-  background-image: conic-gradient(
-    var(--checker-a) 25%,
-    transparent 0 50%,
-    var(--checker-a) 0 75%,
-    transparent 0
-  );
-  background-size: 16px 16px;
-}
-
-.preview-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.zoom-actual .preview-canvas {
-  image-rendering: pixelated;
 }
 
 .compare-handle {
@@ -742,11 +668,7 @@ fieldset:disabled {
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
   transition: opacity 260ms var(--jt-ease);
 }
-@starting-style {
-  .compare-handle {
-    opacity: 0;
-  }
-}
+
 .compare-knob {
   position: absolute;
   top: 50%;
@@ -771,9 +693,11 @@ fieldset:disabled {
   font-weight: var(--jt-weight-semibold);
   pointer-events: none;
 }
+
 .corner-left {
   left: 10px;
 }
+
 .corner-right {
   right: 10px;
 }
@@ -797,25 +721,13 @@ fieldset:disabled {
   border-top: 1px solid var(--jt-line);
   min-height: 36px;
 }
+
 .preview-stats .arrow {
   color: var(--jt-ink-muted);
 }
-/* Dim the stale output without fading it, which would let the transparency checkerboard show through. */
-.preview-viewport.is-updating .preview-canvas-after {
-  filter: saturate(0.35) brightness(0.7);
-  transition: filter var(--jt-duration) var(--jt-ease);
-}
-/* The knob sits right behind the centred loader, so it steps aside (still focusable) until the new output lands. */
-.preview-viewport.is-updating .compare-handle {
-  opacity: 0;
-  pointer-events: none;
-}
+
 .preview-stats.is-updating {
   color: var(--jt-ink-muted);
-}
-.preview-stats.is-updating .good,
-.preview-stats.is-updating .bad {
-  color: inherit;
 }
 
 /* ---------- file list ---------- */
@@ -828,12 +740,14 @@ fieldset:disabled {
   background: color-mix(in oklab, var(--jt-good) 9%, var(--jt-paper));
   animation: rise var(--jt-duration-slow) var(--jt-ease-out) both;
 }
+
 .result-big {
   font-size: 34px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
 }
+
 .result-text {
   display: flex;
   flex-direction: column;
@@ -841,6 +755,7 @@ fieldset:disabled {
   min-width: 0;
   font-size: 14px;
 }
+
 .result-text > span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -856,15 +771,13 @@ fieldset:disabled {
   line-height: 1.45;
   background: var(--jt-paper-2);
 }
-.stale-band:has(> button) {
-  align-items: center;
-}
+
 .stale-band svg {
   flex: none;
   margin-top: 1px;
   color: var(--jt-accent);
 }
-/* Results from an earlier run stay readable but stop looking current: grey, not green. */
+
 .row.is-outdated .status,
 .row.is-outdated .row-out,
 .row.is-outdated .row-out .good,
@@ -886,6 +799,7 @@ fieldset:disabled {
   display: flex;
   flex-direction: column;
 }
+
 .preview.is-collapsed + .file-list {
   flex: 1 1 auto;
   max-height: none;
@@ -900,7 +814,7 @@ fieldset:disabled {
 
 .row {
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) 56px 72px minmax(150px, 210px) 28px;
+  grid-template-columns: 14px minmax(0, 1fr) 56px 86px 72px minmax(150px, 220px) 28px;
   align-items: center;
   gap: 12px;
   height: 40px;
@@ -909,9 +823,11 @@ fieldset:disabled {
   font-size: 13px;
   cursor: pointer;
 }
+
 .row:hover {
   background: var(--jt-paper-2);
 }
+
 .row.is-selected {
   background: color-mix(in oklab, var(--jt-ink) 8%, var(--jt-base));
   box-shadow: inset 3px 0 0 var(--jt-accent-2);
@@ -924,23 +840,26 @@ fieldset:disabled {
   height: 14px;
   color: var(--jt-line-strong);
 }
+
 .status-queued .status {
   color: var(--jt-ink-muted);
 }
+
 .status-done .status {
   color: var(--jt-good);
 }
+
 .status-error .status,
 .status-skipped .status {
   color: var(--jt-bad);
 }
-/* Phosphor bold thins out at small sizes; outline it like just-things-ui's checkbox and toast icons. */
-.status svg,
-.frame-check svg {
+
+.status svg {
   stroke: currentColor;
   stroke-width: 12;
   stroke-linejoin: round;
 }
+
 .status-ring {
   width: 9px;
   height: 9px;
@@ -953,95 +872,133 @@ fieldset:disabled {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.row-fmt {
-  font-size: 11.5px;
+
+.row-dur,
+.row-res {
+  font-size: 12px;
   color: var(--jt-ink-muted);
+  text-align: right;
+  white-space: nowrap;
 }
+
 .row-size {
   text-align: right;
   color: var(--jt-ink-muted);
+  white-space: nowrap;
 }
+
 .row-out {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 6px;
   white-space: nowrap;
   overflow: hidden;
 }
+
+.row-progress {
+  width: 100%;
+  max-width: 140px;
+}
+
 .row-out .error-text {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
 .row-remove {
   opacity: 0.6;
 }
+
 .row:hover .row-remove,
 .row-remove:focus-visible {
   opacity: 1;
 }
+
 @media (hover: none) {
   .row-remove {
     opacity: 1;
   }
 }
+
 .row-remove:disabled {
   display: none;
 }
 
-@media (max-width: 720px) {
-  .row {
-    grid-template-columns: 14px minmax(0, 1fr) auto 32px;
-  }
-  .row-fmt,
-  .row-size {
-    display: none;
-  }
-  .row-remove {
-    opacity: 1;
-  }
-  /* The page scrolls on phones, so the preview gets a fixed share of the screen and the list is only as tall as its rows. */
-  .main:has(.file-list) {
-    min-height: 0;
-  }
-  .preview {
-    flex: none;
-    min-height: 0;
-  }
-  .preview-body {
-    flex: none;
-  }
-  .preview-viewport {
-    flex: none;
-    height: 36vh;
-  }
-  .preview-stats .arrow {
-    display: none;
-  }
-  .file-list,
-  .list-scroll {
-    flex: none;
-  }
-  .list-scroll {
-    max-height: 60vh;
-    min-height: 0;
-  }
-  .file-list {
-    max-height: none;
-  }
-}
-/* Tablets and small laptops keep two columns with a narrower panel and fewer list columns. */
 @media (min-width: 721px) and (max-width: 1100px) {
   .app {
     grid-template-columns: 316px minmax(0, 1fr);
   }
+
   .row {
-    grid-template-columns: 14px minmax(0, 1fr) 64px minmax(110px, auto) 28px;
+    grid-template-columns: 14px minmax(0, 1fr) 52px 68px minmax(120px, auto) 28px;
   }
-  .row-fmt {
+
+  .row-res {
     display: none;
   }
 }
+
+@media (max-width: 720px) {
+  .preview-bar .spacer {
+    display: none;
+  }
+
+  .preview-bar .preview-title {
+    flex: 1 1 100%;
+  }
+
+  .row {
+    grid-template-columns: 14px minmax(0, 1fr) minmax(0, 130px) 32px;
+  }
+
+  .row-dur,
+  .row-res,
+  .row-size {
+    display: none;
+  }
+
+  .row-remove {
+    opacity: 1;
+  }
+
+  .main:has(.file-list) {
+    min-height: 0;
+  }
+
+  .preview {
+    flex: none;
+    min-height: 0;
+  }
+
+  .preview-body {
+    flex: none;
+  }
+
+  .preview-viewport {
+    flex: none;
+    height: 36vh;
+  }
+
+  .preview-stats .arrow {
+    display: none;
+  }
+
+  .file-list,
+  .list-scroll {
+    flex: none;
+  }
+
+  .list-scroll {
+    max-height: 60vh;
+    min-height: 0;
+  }
+
+  .file-list {
+    max-height: none;
+  }
+}
+
 @media (max-width: 480px) {
   .list-count .jt-muted {
     display: none;
@@ -1060,475 +1017,13 @@ fieldset:disabled {
 .for-touch {
   display: none;
 }
+
 @media (pointer: coarse) {
   .for-pointer {
     display: none;
   }
+
   .for-touch {
     display: inline;
-  }
-}
-
-/* ---------- generator ---------- */
-
-.seed-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.target-size-row {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--jt-space-1-5);
-}
-.target-size-row > .jt-field {
-  flex: 1;
-  min-width: 0;
-}
-.target-size-row > .jt-select {
-  width: 72px;
-  flex: none;
-}
-
-.generate-preview {
-  border-bottom: 0;
-}
-
-.preview-stage-static {
-  cursor: default;
-}
-
-.generate-banner {
-  border-bottom: 1px solid var(--jt-line);
-}
-.generate-banner.is-warn {
-  background: color-mix(in oklab, var(--jt-bad) 10%, var(--jt-paper));
-}
-
-@media (max-width: 720px) {
-  .generate-preview {
-    flex: 1 0 auto;
-  }
-  .generate-preview .preview-viewport {
-    flex: 1 0 auto;
-    min-height: 50vh;
-    height: auto;
-  }
-}
-
-/* ---------- video frame previewer ---------- */
-
-.spacer-left {
-  margin-left: auto;
-}
-
-.video-meta-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--jt-space-1-5);
-}
-
-.video-meta-name {
-  font-size: 13px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.video-meta-specs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  font-size: 12.5px;
-}
-
-.video-meta-tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 2px;
-}
-
-.range-field {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--jt-space-1-5);
-}
-.range-field .inline-fields {
-  align-self: stretch;
-}
-.range-head {
-  display: flex;
-  align-self: stretch;
-  align-items: baseline;
-  justify-content: space-between;
-}
-
-.video-workspace {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 0;
-  min-height: 0;
-  min-width: 0;
-}
-
-.video-toolbar {
-  flex-wrap: wrap;
-  row-gap: 6px;
-}
-
-.video-toolbar-controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-/* The Select switch sits in its own pill so it reads as a control group, not loose text. */
-.video-select-toggle {
-  display: flex;
-  align-items: center;
-  height: var(--jt-control-h-sm);
-  padding-inline: var(--jt-space-2) var(--jt-space-3);
-  border-radius: 999px;
-}
-
-/*
- * Selection actions keep their space while select mode is off, so toggling it never moves the
- * switch or the size control; they only fade in and become interactive.
- */
-.video-select-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity var(--jt-duration-fade) var(--jt-ease-out),
-    visibility 0s linear var(--jt-duration-fade);
-}
-
-.video-select-actions.is-active {
-  opacity: 1;
-  visibility: visible;
-  transition:
-    opacity var(--jt-duration-fade) var(--jt-ease-out),
-    visibility 0s;
-}
-
-.video-selected-pill {
-  color: var(--jt-accent-2-text);
-  font-weight: 600;
-}
-
-.frame-grid-scroll {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-  position: relative;
-}
-
-.frame-grid-spacer {
-  position: relative;
-  width: 100%;
-}
-
-.frame-grid-window {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  display: grid;
-  will-change: transform;
-}
-
-/* A Surface; its 1px border is counted in FrameGrid's card height. */
-.frame-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  transition:
-    border-color var(--jt-duration-fast) var(--jt-ease),
-    box-shadow var(--jt-duration-fast) var(--jt-ease);
-}
-
-.frame-card:hover {
-  border-color: var(--jt-line-strong);
-}
-
-.frame-card.is-selected {
-  border-color: var(--jt-accent-2);
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--jt-accent-2) 12%, transparent);
-}
-
-.frame-card-hit {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  text-align: left;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.frame-thumb-wrap {
-  position: relative;
-  width: 100%;
-  background: light-dark(#e9eaec, #141619);
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-}
-
-.frame-thumb {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-  user-select: none;
-}
-
-.frame-check {
-  position: absolute;
-  top: 7px;
-  left: 7px;
-  width: 20px;
-  height: 20px;
-  border-radius: 5px;
-  border: 1.5px solid rgb(255 255 255 / 0.85);
-  background: rgb(0 0 0 / 0.45);
-  display: grid;
-  place-items: center;
-  color: var(--jt-accent-2-ink);
-  opacity: 0.72;
-  transition:
-    opacity var(--jt-duration-fast) var(--jt-ease),
-    background var(--jt-duration-fast) var(--jt-ease),
-    border-color var(--jt-duration-fast) var(--jt-ease);
-}
-
-.frame-card:hover .frame-check,
-.frame-card:focus-within .frame-check,
-.frame-check.is-checked {
-  opacity: 1;
-}
-
-.frame-check.is-checked {
-  background: var(--jt-accent-2);
-  border-color: var(--jt-accent-2);
-}
-
-.frame-kf-tag {
-  position: absolute;
-  bottom: 6px;
-  left: 7px;
-  padding: 1px 5px;
-  font-size: var(--jt-text-2xs);
-  font-weight: var(--jt-weight-bold);
-  letter-spacing: 0.04em;
-  pointer-events: none;
-}
-
-.frame-card-actions {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: flex;
-  gap: 4px;
-  opacity: 0;
-  transition: opacity var(--jt-duration-fast) var(--jt-ease);
-}
-
-.frame-card:hover .frame-card-actions,
-.frame-card:focus-within .frame-card-actions,
-.frame-card.is-selected .frame-card-actions {
-  opacity: 1;
-}
-
-@media (hover: none) {
-  .frame-card-actions,
-  .frame-check {
-    opacity: 1;
-  }
-}
-
-/* Glass overlay buttons on the thumbnail; only their size and states are set here. */
-.frame-action-btn {
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .frame-action-btn:hover:not(:disabled) {
-    border-color: rgb(255 255 255 / 0.45);
-  }
-}
-
-.frame-action-btn:disabled {
-  opacity: var(--jt-disabled-opacity);
-  cursor: progress;
-}
-
-.frame-action-btn.is-copied {
-  background: var(--jt-accent);
-  border-color: var(--jt-accent);
-  color: var(--jt-accent-ink);
-}
-
-.frame-card-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--jt-space-1-5);
-  height: 32px;
-  padding: 0 9px;
-  font-size: var(--jt-text-sm);
-  border-top: 1px solid var(--jt-line);
-}
-
-.frame-num {
-  font-weight: 600;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.frame-ts {
-  font-size: 11.5px;
-  flex: none;
-}
-
-.video-grid-empty {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  padding: 32px;
-  font-size: 14px;
-}
-
-/* ---------- lightbox ---------- */
-
-/*
- * The lightbox is a large popup over the dimmed page. Its size is fixed, not fit to content,
- * so stepping between frames or swapping the thumbnail for the full frame never resizes it.
- */
-.jt-dialog.lightbox {
-  width: min(1200px, calc(100vw - 48px));
-  height: min(860px, calc(var(--visual-viewport-height, 100dvh) - 48px));
-  max-height: none;
-  gap: 0;
-  padding: 0;
-  overflow: hidden;
-}
-
-.lightbox-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--jt-line);
-  background: var(--jt-paper);
-}
-
-.lightbox-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 13.5px;
-  flex-wrap: wrap;
-}
-
-.lightbox-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.lightbox-stage {
-  flex: 1 1 0;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 52px;
-  grid-template-rows: minmax(0, 1fr);
-  gap: 8px;
-  padding: 16px;
-}
-
-/*
- * Fills the space between the bars. As a size container it lets the frame compute its fitted box
- * from the video's aspect ratio, so the thumbnail and the full frame render at the same size.
- */
-.lightbox-media {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  container-type: size;
-}
-
-.lightbox-frame {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  box-sizing: border-box;
-  width: min(100cqw, 100cqh * var(--frame-ar, 1.7778));
-  height: min(100cqh, 100cqw / var(--frame-ar, 1.7778));
-  overflow: hidden;
-  border-radius: var(--jt-radius-float);
-  border: 1px solid var(--jt-line);
-  box-shadow: var(--jt-shadow-sm);
-}
-
-.lightbox-img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.lightbox-nav {
-  justify-self: center;
-  align-self: center;
-}
-
-.lightbox-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 16px;
-  font-size: var(--jt-text-md);
-  border-top: 1px solid var(--jt-line);
-  background: var(--jt-paper);
-}
-
-@media (max-width: 720px) {
-  .video-workspace {
-    min-height: 70vh;
-  }
-  .frame-grid-scroll {
-    min-height: 60vh;
-  }
-  .jt-dialog.lightbox {
-    width: calc(100vw - 16px);
-    height: calc(var(--visual-viewport-height, 100dvh) - 16px);
-  }
-
-  .lightbox-stage {
-    grid-template-columns: 36px minmax(0, 1fr) 36px;
-    padding: 8px;
   }
 }
