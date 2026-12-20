@@ -193,8 +193,6 @@ export class VideoRunner {
       options = opts
     }
     const id = this.nextId++
-    const transfer: Array<Transferable> =
-      conversionTarget.kind === 'stream' ? [conversionTarget.stream] : []
     return this.enqueue<ConvertResult>(
       {
         type: 'convert',
@@ -204,7 +202,7 @@ export class VideoRunner {
         settings: conversionSettings,
         target: conversionTarget,
       },
-      { transfer, onProgress: options.onProgress, signal: options.signal },
+      { onProgress: options.onProgress, signal: options.signal },
     )
   }
 

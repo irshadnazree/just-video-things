@@ -26,7 +26,7 @@ import type {
   TargetSpec,
   VideoMeta,
 } from './protocol'
-import { isSeekableStream, makeTarget } from './target'
+import { makeTarget } from './target'
 import type { TargetHandle } from './target'
 
 interface WorkerScope {
@@ -324,15 +324,12 @@ async function runConversion(args: RunConversionArgs): Promise<RunOutcome> {
         throw new EngineError('cancelled', 'Cancelled')
       }
 
-      handle = makeTarget(args.targetSpec)
+      handle = await makeTarget(args.targetSpec)
       handle.target.on('write', ({ end }) => {
         wrote = true
         maxEnd = Math.max(maxEnd, end)
       })
-      const fastStart =
-        args.targetSpec.kind === 'stream' && isSeekableStream(args.targetSpec.stream)
-          ? 'reserve'
-          : 'in-memory'
+      const fastStart = args.targetSpec.kind === 'stream' ? 'reserve' : 'in-memory'
       const output = new Output({
         format: makeOutputFormat(args.container, fastStart),
         target: handle.target,
@@ -402,16 +399,12 @@ async function runConversion(args: RunConversionArgs): Promise<RunOutcome> {
     if (canRetry) {
       retriedHardware = true
       usedFallback = true
-      if (args.targetSpec.kind === 'buffer' || wrote) {
-        if (conversion && (conversion.state === 'idle' || conversion.state === 'executing')) {
-          await conversion.cancel().catch(() => undefined)
-        }
-        input.dispose()
-        if (handle) {
-          await handle.close().catch(() => undefined)
-        }
-      } else {
-        input.dispose()
+      if (conversion && (conversion.state === 'idle' || conversion.state === 'executing')) {
+        await conversion.cancel().catch(() => undefined)
+      }
+      input.dispose()
+      if (handle) {
+        await handle.close().catch(() => undefined)
       }
       continue
     }
@@ -496,12 +489,12 @@ async function handleConvert(request: ConvertRequest): Promise<void> {
         keptOriginal: false,
       }
       if (request.target.kind === 'stream') {
-        const writer = request.target.stream.getWriter()
+        const writable = await request.target.handle.createWritable()
         try {
-          await writer.write(new Uint8Array(gif.bytes))
-          await writer.close()
+          await writable.write(new Uint8Array(gif.bytes))
+          await writable.close()
         } catch (error) {
-          await writer.abort(error).catch(() => undefined)
+          await writable.abort(error).catch(() => undefined)
           throw error
         }
         post({

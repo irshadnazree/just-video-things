@@ -233,12 +233,12 @@ export function runBatch(
           })
           return
         }
-        if (opened.stream) {
+        if (opened.handle) {
           const res = await runner.convert(
             input.file,
             input.name,
             settings,
-            { kind: 'stream', stream: opened.stream },
+            { kind: 'stream', handle: opened.handle },
             { onProgress },
           )
           handlers.onDone?.(index, {

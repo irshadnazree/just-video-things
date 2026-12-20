@@ -7,13 +7,13 @@ export type WriteOutcome = { path: string; skipped: boolean }
 export interface OpenOutcome {
   path: string
   skipped: boolean
-  stream?: WritableStream<Uint8Array>
+  handle?: FileSystemFileHandle
 }
 
 export interface Sink {
   readonly kind: 'folder' | 'zip' | 'files' | 'none'
   write(path: string, data: ArrayBuffer): Promise<WriteOutcome>
-  /** Optional streaming write; FolderSink implements it so large videos never sit in memory. */
+  /** Optional streaming write; FolderSink implements it so large videos never sit in memory. Returns a file handle because the worker opens the writable itself (writable streams cannot cross `postMessage`). */
   open?(path: string): Promise<OpenOutcome>
   finish(): Promise<void>
   abort(): void
@@ -136,8 +136,7 @@ export class FolderSink implements Sink {
     if (resolved.skipped || !resolved.handle) {
       return { path: resolved.path, skipped: true }
     }
-    const stream = await resolved.handle.createWritable()
-    return { path: resolved.path, skipped: false, stream }
+    return { path: resolved.path, skipped: false, handle: resolved.handle }
   }
 
   async write(path: string, data: ArrayBuffer): Promise<WriteOutcome> {

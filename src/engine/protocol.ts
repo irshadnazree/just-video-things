@@ -1,7 +1,7 @@
 import type { AudioCodec, InputContainer, OutputContainer, VideoCodec } from '../shared/lib/formats'
 import type { Settings } from '../shared/lib/settings'
 
-export type TargetSpec = { kind: 'buffer' } | { kind: 'stream'; stream: WritableStream<Uint8Array> }
+export type TargetSpec = { kind: 'buffer' } | { kind: 'stream'; handle: FileSystemFileHandle }
 
 export type EngineRequest =
   | { type: 'probe'; id: number; file: Blob; name: string }

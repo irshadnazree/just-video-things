@@ -21,7 +21,7 @@ export function isSeekableStream(stream: WritableStream<Uint8Array>): boolean {
  * Creates a Mediabunny output target for either an in-memory buffer or a
  * browser writable stream.
  */
-export function makeTarget(spec: TargetSpec): TargetHandle {
+export async function makeTarget(spec: TargetSpec): Promise<TargetHandle> {
   if (spec.kind === 'buffer') {
     const target = new BufferTarget()
     return {
@@ -30,7 +30,7 @@ export function makeTarget(spec: TargetSpec): TargetHandle {
       close: () => Promise.resolve(),
     }
   }
-  const stream = spec.stream
+  const stream: WritableStream<Uint8Array> = await spec.handle.createWritable()
   const seekable = isSeekableStream(stream)
   let writer: WritableStreamDefaultWriter<Uint8Array> | null = null
   let closePromise: Promise<void> | null = null
