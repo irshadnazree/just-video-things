@@ -1,0 +1,17 @@
+{
+  "name": "just video things",
+  "short_name": "just video things",
+  "description": "Batch convert, compress, resize, and remux videos locally in your browser with WebCodecs. Nothing is uploaded.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d0e11",
+  "theme_color": "#1845cd",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
