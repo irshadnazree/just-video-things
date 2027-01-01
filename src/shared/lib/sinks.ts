@@ -1,6 +1,7 @@
 import { downloadZip } from 'client-zip'
 
 import type { ConflictPolicy } from './settings'
+import { writeFile } from './write-file'
 
 export type WriteOutcome = { path: string; skipped: boolean }
 
@@ -144,9 +145,7 @@ export class FolderSink implements Sink {
     if (resolved.skipped || !resolved.handle) {
       return { path: resolved.path, skipped: true }
     }
-    const writable = await resolved.handle.createWritable()
-    await writable.write(data)
-    await writable.close()
+    await writeFile(resolved.handle, data)
     return { path: resolved.path, skipped: false }
   }
 

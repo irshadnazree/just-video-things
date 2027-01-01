@@ -1,12 +1,39 @@
 import { BufferTarget, StreamTarget } from 'mediabunny'
 import type { StreamTargetChunk } from 'mediabunny'
 
+import { writeFile } from '../shared/lib/write-file'
 import type { TargetSpec } from './protocol'
+import { openStagedFile } from './staging'
+import type { StagedFile } from './staging'
 
 export interface TargetHandle {
   target: BufferTarget | StreamTarget
   getBuffer: () => ArrayBuffer | null
+  /** Puts the finished output in place. Call once, after the conversion succeeds. */
+  commit: () => Promise<void>
   close: () => Promise<void>
+}
+
+export interface MakeTargetOptions {
+  /** Size of the source in bytes, used to decide whether the output fits in temporary storage. */
+  sourceBytes: number
+  isCancelled: () => boolean
+}
+
+function makeStagedTarget(
+  handle: FileSystemFileHandle,
+  staged: StagedFile,
+  isCancelled: () => boolean,
+): TargetHandle {
+  const writable = new WritableStream<StreamTargetChunk>({
+    write: (chunk) => Promise.resolve().then(() => staged.write(chunk.data, chunk.position)),
+  })
+  return {
+    target: new StreamTarget(writable, { chunked: true }),
+    getBuffer: () => null,
+    commit: () => (async () => writeFile(handle, await staged.finish(), isCancelled))(),
+    close: staged.discard,
+  }
 }
 
 /**
@@ -19,16 +46,25 @@ export function isSeekableStream(stream: WritableStream<Uint8Array>): boolean {
 
 /**
  * Creates a Mediabunny output target for either an in-memory buffer or a
- * browser writable stream.
+ * file on disk. Files are staged in private storage and copied out on `commit`,
+ * or written directly when they may not fit there.
  */
-export async function makeTarget(spec: TargetSpec): Promise<TargetHandle> {
+export async function makeTarget(
+  spec: TargetSpec,
+  options: MakeTargetOptions,
+): Promise<TargetHandle> {
   if (spec.kind === 'buffer') {
     const target = new BufferTarget()
     return {
       target,
       getBuffer: () => target.buffer,
+      commit: () => Promise.resolve(),
       close: () => Promise.resolve(),
     }
+  }
+  const staged = await openStagedFile(options.sourceBytes * 2)
+  if (staged) {
+    return makeStagedTarget(spec.handle, staged, options.isCancelled)
   }
   const stream: WritableStream<Uint8Array> = await spec.handle.createWritable()
   const seekable = isSeekableStream(stream)
@@ -91,6 +127,7 @@ export async function makeTarget(spec: TargetSpec): Promise<TargetHandle> {
   return {
     target,
     getBuffer: () => null,
+    commit: closeUnderlying,
     close: closeUnderlying,
   }
 }

@@ -28,3 +28,13 @@ declare module 'gifenc' {
     bytes(): Uint8Array
   }
 }
+
+interface FileSystemSyncAccessHandle {
+  write(data: AllowSharedBufferSource, options?: { at?: number }): number
+  flush(): void
+  close(): void
+}
+
+interface FileSystemFileHandle {
+  createSyncAccessHandle(): Promise<FileSystemSyncAccessHandle>
+}

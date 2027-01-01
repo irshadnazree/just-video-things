@@ -12,6 +12,7 @@ import type { ConversionOptions, DiscardedTrack } from 'mediabunny'
 import { FORMAT_BY_ID, resolveOutputContainer } from '../shared/lib/formats'
 import type { AudioCodec, OutputContainer, VideoCodec } from '../shared/lib/formats'
 import type { Settings } from '../shared/lib/settings'
+import { writeFile } from '../shared/lib/write-file'
 import { ensureMp3Encoder, makeOutputFormat } from './audio'
 import { detectCapabilities } from './capabilities'
 import { encodeGif } from './gif'
@@ -324,7 +325,10 @@ async function runConversion(args: RunConversionArgs): Promise<RunOutcome> {
         throw new EngineError('cancelled', 'Cancelled')
       }
 
-      handle = await makeTarget(args.targetSpec)
+      handle = await makeTarget(args.targetSpec, {
+        sourceBytes: args.file.size,
+        isCancelled: () => args.task.cancelled,
+      })
       handle.target.on('write', ({ end }) => {
         wrote = true
         maxEnd = Math.max(maxEnd, end)
@@ -364,6 +368,7 @@ async function runConversion(args: RunConversionArgs): Promise<RunOutcome> {
       if (args.task.cancelled) {
         throw new EngineError('cancelled', 'Cancelled')
       }
+      await handle.commit()
       const buffer = handle.getBuffer()
       if (args.targetSpec.kind === 'buffer' && !buffer) {
         throw new EngineError('encode-failed', 'The conversion produced no output.')
@@ -489,14 +494,7 @@ async function handleConvert(request: ConvertRequest): Promise<void> {
         keptOriginal: false,
       }
       if (request.target.kind === 'stream') {
-        const writable = await request.target.handle.createWritable()
-        try {
-          await writable.write(new Uint8Array(gif.bytes))
-          await writable.close()
-        } catch (error) {
-          await writable.abort(error).catch(() => undefined)
-          throw error
-        }
+        await writeFile(request.target.handle, gif.bytes, () => task.cancelled)
         post({
           type: 'done',
           id: request.id,
