@@ -19,6 +19,7 @@ import type { AudioCodec, OutputContainer, VideoCodec } from '../../../shared/li
 import type { Settings } from '../../../shared/lib/settings'
 import { CONTINUOUS_DEBOUNCE_MS, PreviewRunner, previewSettingsKey } from '../preview'
 import { useStore } from '../store'
+import { FailureMessage } from './FailureMessage'
 
 type Mode = 'source' | 'after' | 'compare'
 
@@ -356,6 +357,8 @@ export function Preview({ runner: externalRunner }: { runner?: PreviewRunner } =
     setCollapsed((value) => !value)
   }
 
+  const failure = effectiveMode === 'source' ? (item?.failure ?? item?.probeFailure ?? null) : null
+
   const isLoading = sampling && !collapsed && item !== null
   const stageVisible = Boolean(
     item &&
@@ -370,7 +373,6 @@ export function Preview({ runner: externalRunner }: { runner?: PreviewRunner } =
   const spinner = useFadePresence(showSpinner)
   const overlay = useFadePresence(showOverlay)
   const overlayMounted = stageVisible && overlay.mounted
-  const probeMessage = item?.probeError ? `Can't read video: ${item.probeError}` : null
 
   const modeOptions: Array<{ value: Mode; label: string; disabled?: boolean }> = [
     { value: 'source', label: 'Source' },
@@ -528,6 +530,7 @@ export function Preview({ runner: externalRunner }: { runner?: PreviewRunner } =
                     ))}
 
                   {effectiveMode === 'source' &&
+                    !failure &&
                     sourceUrl &&
                     (sourceIsAudio ? (
                       <div className="preview-audio-wrap">
@@ -587,7 +590,7 @@ export function Preview({ runner: externalRunner }: { runner?: PreviewRunner } =
                 <Spinner size="lg" label={spinner.leaving ? undefined : 'Sampling clip'} />
               </div>
             )}
-            {probeMessage && <div className="preview-message error-text">{probeMessage}</div>}
+            {item && failure && <FailureMessage item={item} failure={failure} />}
           </div>
 
           <div className={`preview-stats jt-num ${sampling ? 'is-updating' : ''}`}>

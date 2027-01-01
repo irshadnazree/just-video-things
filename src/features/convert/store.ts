@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-import { EngineError } from '../../engine/plan'
+import { EngineError, toFailure } from '../../engine/errors'
+import type { EngineFailure } from '../../engine/errors'
 import type { CapabilityMatrix, VideoMeta } from '../../engine/protocol'
 import { VideoRunner, autoJobCount } from '../../engine/runner'
 import { FORMAT_BY_ID } from '../../shared/lib/formats'
@@ -29,7 +30,7 @@ export interface Item {
   relPath: string
   status: ItemStatus
   meta?: VideoMeta
-  probeError?: string
+  probeFailure?: EngineFailure
   progress?: number
   processedSeconds?: number
   outSize?: number
@@ -43,7 +44,7 @@ export interface Item {
   kept?: boolean
   targetMissBytes?: number
   usedSoftwareFallback?: boolean
-  error?: string
+  failure?: EngineFailure
   outBlobUrl?: string
 }
 
@@ -269,7 +270,7 @@ function pumpProbes() {
     sharedRunner
       .probe(job.file, job.file.name)
       .then((meta) => {
-        patchItem(job.id, { meta, probeError: undefined })
+        patchItem(job.id, { meta, probeFailure: undefined })
       })
       .catch((error: unknown) => {
         if (error instanceof EngineError && error.code === 'cancelled') {
@@ -282,7 +283,7 @@ function pumpProbes() {
           return
         }
         patchItem(job.id, {
-          probeError: error instanceof Error ? error.message : String(error),
+          probeFailure: toFailure(error),
         })
       })
       .finally(() => {
@@ -503,7 +504,7 @@ export const useStore = create<State>()(
             targetMissBytes: undefined,
             usedSoftwareFallback: undefined,
             outBlobUrl: undefined,
-            error: undefined,
+            failure: undefined,
           })),
         })
 
@@ -580,13 +581,12 @@ export const useStore = create<State>()(
                   targetMissBytes: out.targetMissBytes,
                   usedSoftwareFallback: out.usedSoftwareFallback,
                   outBlobUrl,
-                  error: out.skipped ? 'A file with this name already exists' : undefined,
                 })
                 pushStats()
               },
-              onError: (index, message) => {
+              onError: (index, failure) => {
                 stats.failed += 1
-                patchItem(items[index].id, { status: 'error', error: message })
+                patchItem(items[index].id, { status: 'error', failure })
                 pushStats()
               },
               onCancelled: (index) => {
@@ -617,7 +617,9 @@ export const useStore = create<State>()(
         } else {
           try {
             await sink.finish()
-            if (sink.kind === 'zip') {
+            if (stats.done === 0) {
+              notice = 'Nothing was saved'
+            } else if (sink.kind === 'zip') {
               notice = `Saved ${zipName(items)}`
             } else if (sink.kind === 'folder') {
               notice = `Saved to folder “${get().outputFolder?.name}”`
@@ -663,7 +665,8 @@ export const useStore = create<State>()(
             keptOriginal: i.kept || undefined,
             targetMissBytes: i.targetMissBytes,
             usedSoftwareFallback: i.usedSoftwareFallback || undefined,
-            error: i.error,
+            error:
+              i.status === 'skipped' ? 'A file with this name already exists' : i.failure?.message,
           })),
         }
         return report

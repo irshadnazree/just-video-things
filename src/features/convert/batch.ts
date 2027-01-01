@@ -1,4 +1,6 @@
-import { EngineError, computeResizeDimensions } from '../../engine/plan'
+import { EngineError, savingOutput, toFailure } from '../../engine/errors'
+import type { EngineFailure } from '../../engine/errors'
+import { computeResizeDimensions } from '../../engine/plan'
 import type { VideoMeta } from '../../engine/protocol'
 import { autoJobCount } from '../../engine/runner'
 import type { VideoRunner } from '../../engine/runner'
@@ -47,7 +49,7 @@ export interface BatchHandlers {
   onStart?(index: number): void
   onProgress?(index: number, progress: number, processedSeconds: number): void
   onDone?(index: number, out: BatchOutput): void
-  onError?(index: number, message: string): void
+  onError?(index: number, failure: EngineFailure): void
   /** Called for each file that was running or still queued when the batch was cancelled. */
   onCancelled?(index: number): void
 }
@@ -217,7 +219,8 @@ export function runBatch(
           outputFps(settings, meta),
           namingCodec(settings, container, meta),
         )
-        const opened = await sink.open(predictedPath)
+        const open = sink.open.bind(sink)
+        const opened = await savingOutput('create output', () => open(predictedPath))
         if (opened.skipped) {
           handlers.onDone?.(index, {
             path: opened.path,
@@ -281,7 +284,7 @@ export function runBatch(
           meta ? outputFps(settings, meta) : undefined,
           codecToken(res.videoCodec ?? res.audioCodec),
         )
-      const outcome = await sink.write(path, bytes)
+      const outcome = await savingOutput(`save to ${sink.kind}`, () => sink.write(path, bytes))
       handlers.onDone?.(index, {
         path: outcome.path,
         size: bytes.byteLength,
@@ -307,7 +310,7 @@ export function runBatch(
         handlers.onCancelled?.(index)
         return
       }
-      handlers.onError?.(index, error instanceof Error ? error.message : String(error))
+      handlers.onError?.(index, toFailure(error))
     }
   }
 

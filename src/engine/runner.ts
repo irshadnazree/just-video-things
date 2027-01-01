@@ -1,5 +1,5 @@
 import type { Settings } from '../shared/lib/settings'
-import { EngineError } from './plan'
+import { EngineError } from './errors'
 import type {
   CapabilityMatrix,
   ConvertResult,
@@ -530,7 +530,7 @@ export class VideoRunner {
       case 'error':
         this.completeSlotJob(slot, job, {
           ok: false,
-          error: new EngineError(response.code, response.message),
+          error: new EngineError(response.code, response.message, response.detail),
         })
         return
     }

@@ -3,7 +3,7 @@ import { VideoSampleSink } from 'mediabunny'
 import type { Input } from 'mediabunny'
 
 import type { Settings } from '../shared/lib/settings'
-import { EngineError } from './plan'
+import { EngineError } from './errors'
 import type { VideoMeta } from './protocol'
 
 export interface EncodeGifOptions {

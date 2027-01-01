@@ -24,5 +24,6 @@
 - Repo: `irshadnazree/just-video-things` (public on GitHub, linked to Cloudflare Workers Builds for auto-deploy from `main`).
 - Theme: Signal Index (default `just-things-ui` theme, no `data-jt-palette` on `<html>`), `theme-color: #1845cd`, manifest `background_color: #0d0e11`.
 - Engine: `mediabunny` `Conversion` API in a dedicated Web Worker (`src/engine/`). Concurrency defaults to 1 lane (max 3). Folder output is staged in OPFS (`staging.ts`), then copied out with retries (`write-file.ts`), because virus scanners and sync apps on Windows can block a growing file; it streams directly only when OPFS may not have room.
+- Errors: every failure is an `EngineError` from `src/engine/errors.ts` with a plain-language `message` and a raw `detail`. Never show raw browser text as the `message`.
 - Scope (batch 1): MP4, WebM, MKV, MOV, animated GIF (`gifenc`), and audio-only outputs (M4A, MP3 via lazy `@mediabunny/mp3-encoder`, WAV, Opus). Inline SVG empty-state icon plus native `<video controls>` / `<audio controls>`.
 - Deferred: WebMCP/agent API, `llms*.txt`, SEO tags, vitest test suite, headless CLI, URL flags, ffmpeg.wasm fallback, Tools subpages.

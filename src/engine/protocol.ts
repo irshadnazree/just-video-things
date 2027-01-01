@@ -32,6 +32,9 @@ export type EngineErrorCode =
   | 'decode-failed'
   | 'encode-failed'
   | 'out-of-memory'
+  | 'read-failed'
+  | 'write-failed'
+  | 'disk-full'
   | 'cancelled'
 
 export interface VideoTrackMeta {
@@ -101,4 +104,4 @@ export type EngineResponse =
   | { type: 'done'; id: number; result: ConvertResult }
   | { type: 'preview'; id: number; result: PreviewResult }
   | { type: 'capabilities'; id: number; matrix: CapabilityMatrix }
-  | { type: 'error'; id: number; message: string; code: EngineErrorCode }
+  | { type: 'error'; id: number; message: string; code: EngineErrorCode; detail?: string }

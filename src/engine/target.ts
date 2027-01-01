@@ -2,6 +2,7 @@ import { BufferTarget, StreamTarget } from 'mediabunny'
 import type { StreamTargetChunk } from 'mediabunny'
 
 import { writeFile } from '../shared/lib/write-file'
+import { savingOutput } from './errors'
 import type { TargetSpec } from './protocol'
 import { openStagedFile } from './staging'
 import type { StagedFile } from './staging'
@@ -26,12 +27,18 @@ function makeStagedTarget(
   isCancelled: () => boolean,
 ): TargetHandle {
   const writable = new WritableStream<StreamTargetChunk>({
-    write: (chunk) => Promise.resolve().then(() => staged.write(chunk.data, chunk.position)),
+    write: (chunk) =>
+      savingOutput('write temporary file', () =>
+        Promise.resolve().then(() => staged.write(chunk.data, chunk.position)),
+      ),
   })
   return {
     target: new StreamTarget(writable, { chunked: true }),
     getBuffer: () => null,
-    commit: () => (async () => writeFile(handle, await staged.finish(), isCancelled))(),
+    commit: () =>
+      savingOutput('copy to output', async () =>
+        writeFile(handle, await staged.finish(), isCancelled),
+      ),
     close: staged.discard,
   }
 }
@@ -66,7 +73,9 @@ export async function makeTarget(
   if (staged) {
     return makeStagedTarget(spec.handle, staged, options.isCancelled)
   }
-  const stream: WritableStream<Uint8Array> = await spec.handle.createWritable()
+  const stream: WritableStream<Uint8Array> = await savingOutput('open output', () =>
+    spec.handle.createWritable(),
+  )
   const seekable = isSeekableStream(stream)
   let writer: WritableStreamDefaultWriter<Uint8Array> | null = null
   let closePromise: Promise<void> | null = null
@@ -83,7 +92,7 @@ export async function makeTarget(
     if (!closePromise) {
       closePromise = (async () => {
         const active = acquireWriter()
-        await active.close()
+        await savingOutput('finish output', () => active.close())
       })()
     }
     return closePromise
@@ -94,11 +103,13 @@ export async function makeTarget(
       const active = acquireWriter()
       if (seekable) {
         // WARNING: `FileSystemWritableFileStream` accepts WriteParams; its static type is only `WritableStream<Uint8Array>`.
-        await active.write({
-          type: 'write',
-          position: chunk.position,
-          data: chunk.data,
-        } as unknown as Uint8Array)
+        await savingOutput('write output', () =>
+          active.write({
+            type: 'write',
+            position: chunk.position,
+            data: chunk.data,
+          } as unknown as Uint8Array),
+        )
         lastEnd = Math.max(lastEnd, chunk.position + chunk.data.byteLength)
         return
       }
@@ -106,9 +117,11 @@ export async function makeTarget(
         throw new Error('Stream target does not support positioned writes.')
       }
       if (chunk.position > lastEnd) {
-        await active.write(new Uint8Array(chunk.position - lastEnd))
+        await savingOutput('write output', () =>
+          active.write(new Uint8Array(chunk.position - lastEnd)),
+        )
       }
-      await active.write(chunk.data)
+      await savingOutput('write output', () => active.write(chunk.data))
       lastEnd = chunk.position + chunk.data.byteLength
     },
     async close() {

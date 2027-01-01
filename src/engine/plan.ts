@@ -11,20 +11,8 @@ import {
 } from '../shared/lib/formats'
 import type { Settings } from '../shared/lib/settings'
 import { pickAudioCodec } from './audio'
-import type { CapabilityMatrix, EngineErrorCode, VideoMeta } from './protocol'
-
-/**
- * Error thrown by the video engine with a stable machine-readable code.
- */
-export class EngineError extends Error {
-  readonly code: EngineErrorCode
-
-  constructor(code: EngineErrorCode, message: string) {
-    super(message)
-    this.name = 'EngineError'
-    this.code = code
-  }
-}
+import { EngineError } from './errors'
+import type { CapabilityMatrix, VideoMeta } from './protocol'
 
 const VIDEO_AUTO_ORDER: Partial<Record<OutputContainer, ReadonlyArray<VideoCodec>>> = {
   mp4: ['avc', 'hevc', 'av1'],
@@ -497,7 +485,10 @@ export function buildConversionOptions(
 
   if (isAudioOutput(container)) {
     if (!meta.audio) {
-      throw new EngineError('no-audio', 'No audio track to extract')
+      throw new EngineError(
+        'no-audio',
+        'This video has no audio track to extract. Choose a video format instead.',
+      )
     }
     const sourceAudio = asAudioCodec(meta.audio.codec)
     const audioCodec = pickAudioCodec(container, settings.audio.codec, caps)

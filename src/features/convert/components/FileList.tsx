@@ -10,6 +10,7 @@ import {
 } from '@irshadnazree/just-things-ui'
 import { useEffect, useRef, useState } from 'react'
 
+import { shortErrorLabel } from '../../../engine/errors'
 import {
   formatBytes,
   formatDelta,
@@ -51,7 +52,14 @@ function StatusIcon({ status }: { status: Item['status'] }) {
 }
 
 function rowTitle(item: Item, targetMB: number): string {
-  const detail = item.error ?? item.probeError ?? item.outPath ?? item.relPath
+  const failure = item.failure ?? item.probeFailure
+  if (failure) {
+    return [failure.message, failure.detail].filter(Boolean).join('\n\n')
+  }
+  const detail =
+    item.status === 'skipped'
+      ? 'A file with this name already exists'
+      : (item.outPath ?? item.relPath)
   if (item.targetMissBytes !== undefined && item.outSize !== undefined) {
     return `Target ${formatBytes(targetMB * BYTES_PER_MB)} → got ${formatBytes(item.outSize)}\n${detail}`
   }
@@ -115,7 +123,9 @@ function Row({
       <span className="row-size jt-num">{formatBytes(item.file.size)}</span>
       <span className="row-out jt-num">
         {item.status === 'error' ? (
-          <span className="error-text">{item.error}</span>
+          <span className="error-text">
+            {shortErrorLabel(item.failure?.code ?? 'encode-failed')}
+          </span>
         ) : item.status === 'skipped' ? (
           <span className="jt-muted">Skipped, already exists</span>
         ) : outSize !== undefined ? (
@@ -136,8 +146,8 @@ function Row({
           />
         ) : item.status === 'queued' ? (
           <span className="jt-muted">Queued</span>
-        ) : item.probeError ? (
-          <span className="error-text">{item.probeError}</span>
+        ) : item.probeFailure ? (
+          <span className="error-text">{shortErrorLabel(item.probeFailure.code)}</span>
         ) : (
           <span className="jt-muted">Ready</span>
         )}

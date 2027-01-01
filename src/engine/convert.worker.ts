@@ -15,8 +15,9 @@ import type { Settings } from '../shared/lib/settings'
 import { writeFile } from '../shared/lib/write-file'
 import { ensureMp3Encoder, makeOutputFormat } from './audio'
 import { detectCapabilities } from './capabilities'
+import { describeError, EngineError, savingOutput, toFailure } from './errors'
 import { encodeGif } from './gif'
-import { buildConversionOptions, EngineError } from './plan'
+import { buildConversionOptions } from './plan'
 import type { ConversionPlan } from './plan'
 import { probeInput } from './probe'
 import type {
@@ -133,8 +134,17 @@ function toEngineError(error: unknown): EngineError {
   if (name === 'AbortError' || name === 'ConversionCanceledError') {
     return new EngineError('cancelled', 'Cancelled')
   }
-  if (error instanceof UnsupportedInputFormatError || name === 'UnsupportedInputFormatError') {
-    return new EngineError('unsupported-input', 'This file format is not supported.')
+  const detail = describeError(error)
+  if (
+    error instanceof UnsupportedInputFormatError ||
+    name === 'UnsupportedInputFormatError' ||
+    /unsupported|unrecogni[sz]able format/i.test(message)
+  ) {
+    return new EngineError(
+      'unsupported-input',
+      'This doesn’t look like a supported video or audio file. It may also be incomplete or damaged.',
+      detail,
+    )
   }
   if (
     name === 'QuotaExceededError' ||
@@ -142,33 +152,59 @@ function toEngineError(error: unknown): EngineError {
   ) {
     return new EngineError(
       'out-of-memory',
-      'The browser ran out of memory while processing this file.',
+      'The browser ran out of memory. Close other tabs, convert fewer videos at once, or choose a smaller size.',
+      detail,
     )
   }
-  if (name === 'EncodingError') {
-    return new EngineError('encode-failed', message || 'Encoding failed.')
-  }
   if (name === 'OperationError') {
-    return new EngineError('decode-failed', message || 'Decoding failed.')
+    return new EngineError(
+      'decode-failed',
+      'The browser stopped while processing this video. The file may be damaged, or the browser may not support its codec.',
+      detail,
+    )
   }
   if (name === 'NotSupportedError') {
     return new EngineError(
       'no-encoder',
-      message || 'The requested operation is not supported in this browser.',
+      'This browser can’t convert with these settings. Try another format or video codec.',
+      detail,
     )
   }
-  if (/unsupported|unrecogni[sz]able format/i.test(message)) {
-    return new EngineError('unsupported-input', message || 'This file format is not supported.')
-  }
-  return new EngineError('encode-failed', message || 'Conversion failed.')
+  return new EngineError(
+    'encode-failed',
+    'Something went wrong while converting this video. Try another format or video codec.',
+    detail,
+  )
 }
 
-function postTaskError(id: number, task: ActiveTask, error: unknown): void {
+async function diagnoseError(file: Blob, error: unknown): Promise<EngineError> {
+  const engineError = toEngineError(error)
+  if (['cancelled', 'write-failed', 'disk-full'].includes(engineError.code)) {
+    return engineError
+  }
+  try {
+    await file.slice(0, 1).arrayBuffer()
+  } catch (readError) {
+    return new EngineError(
+      'read-failed',
+      'The original file changed, moved or was deleted after you added it. Remove it and add it again.',
+      `read source: ${describeError(readError)}`,
+    )
+  }
+  return engineError
+}
+
+async function postTaskError(
+  id: number,
+  file: Blob,
+  task: ActiveTask,
+  error: unknown,
+): Promise<void> {
+  const engineError = await diagnoseError(file, error)
   if (task.cancelPosted) {
     return
   }
-  const engineError = toEngineError(error)
-  post({ type: 'error', id, code: engineError.code, message: engineError.message })
+  post({ type: 'error', id, ...toFailure(engineError) })
 }
 
 function mapDiscardedError(discarded: Array<DiscardedTrack>): EngineError {
@@ -436,8 +472,8 @@ async function handleProbe(request: ProbeRequest): Promise<void> {
     const meta = await probeInput(input, request.file.size, request.name)
     post({ type: 'probe', id: request.id, meta })
   } catch (error) {
-    const engineError = toEngineError(error)
-    post({ type: 'error', id: request.id, code: engineError.code, message: engineError.message })
+    const engineError = await diagnoseError(request.file, error)
+    post({ type: 'error', id: request.id, ...toFailure(engineError) })
   } finally {
     input.dispose()
   }
@@ -449,7 +485,7 @@ async function handleCapabilities(request: CapabilitiesRequest): Promise<void> {
     post({ type: 'capabilities', id: request.id, matrix })
   } catch (error) {
     const engineError = toEngineError(error)
-    post({ type: 'error', id: request.id, code: engineError.code, message: engineError.message })
+    post({ type: 'error', id: request.id, ...toFailure(engineError) })
   }
 }
 
@@ -494,7 +530,10 @@ async function handleConvert(request: ConvertRequest): Promise<void> {
         keptOriginal: false,
       }
       if (request.target.kind === 'stream') {
-        await writeFile(request.target.handle, gif.bytes, () => task.cancelled)
+        const { handle } = request.target
+        await savingOutput('copy to output', () =>
+          writeFile(handle, gif.bytes, () => task.cancelled),
+        )
         post({
           type: 'done',
           id: request.id,
@@ -626,7 +665,7 @@ async function handleConvert(request: ConvertRequest): Promise<void> {
       post({ type: 'done', id: request.id, result })
     }
   } catch (error) {
-    postTaskError(request.id, task, error)
+    await postTaskError(request.id, request.file, task, error)
   } finally {
     activeTasks.delete(request.id)
   }
@@ -724,7 +763,7 @@ async function handlePreview(request: PreviewRequest): Promise<void> {
     }
     post({ type: 'preview', id: request.id, result }, [bytes])
   } catch (error) {
-    postTaskError(request.id, task, error)
+    await postTaskError(request.id, request.file, task, error)
   } finally {
     activeTasks.delete(request.id)
   }

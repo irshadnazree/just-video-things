@@ -711,6 +711,19 @@ fieldset:disabled {
   text-align: center;
 }
 
+.preview-failure {
+  padding: 8px 16px;
+  place-items: safe center;
+  overflow-y: auto;
+}
+
+.failure-detail {
+  max-width: 68ch;
+  margin: 0 auto;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 .preview-stats {
   display: flex;
   flex-wrap: wrap;
