@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { estimateOutputBytes, isRemuxLikely } from '../../../engine/plan'
 import type { VideoMeta } from '../../../engine/protocol'
-import { formatBytes, formatDuration, formatTimecode } from '../../../shared/lib/format-bytes'
+import { formatBytes, formatTimecode } from '../../../shared/lib/format-bytes'
 import {
   FORMAT_BY_ID,
   VIDEO_CODEC_LABELS,
@@ -11,19 +11,29 @@ import {
   resolveOutputContainer,
 } from '../../../shared/lib/formats'
 import type { Settings } from '../../../shared/lib/settings'
+import { createTimeLeftEstimator, formatTimeLeft } from '../eta'
 import { useFreshStats, useStore } from '../store'
 import { DestinationPicker } from './SettingsPanel'
 
-function useNow(active: boolean) {
-  const [now, setNow] = useState(() => performance.now())
+function useTimeLeft(running: boolean) {
+  const startedAt = useStore((s) => s.stats?.startedAt)
+  const [estimate, setEstimate] = useState<{ startedAt: number; ms: number | null }>()
   useEffect(() => {
-    if (!active) {
+    const { stats } = useStore.getState()
+    if (!running || !stats) {
       return
     }
-    const t = setInterval(() => setNow(performance.now()), 500)
-    return () => clearInterval(t)
-  }, [active])
-  return now
+    const estimator = createTimeLeftEstimator(stats)
+    const timer = setInterval(() => {
+      // WARNING: item progress is flushed on animation frames, which stop in hidden tabs.
+      if (!document.hidden) {
+        const ms = estimator.sample(performance.now(), useStore.getState().items)
+        setEstimate({ startedAt: stats.startedAt, ms })
+      }
+    }, 1000)
+    return () => clearInterval(timer)
+  }, [running])
+  return formatTimeLeft(estimate && estimate.startedAt === startedAt ? estimate.ms : null)
 }
 
 function outputMemoryLimit(): number {
@@ -103,7 +113,7 @@ export function RunBar() {
   const start = useStore((s) => s.start)
   const cancel = useStore((s) => s.cancel)
   const fresh = useFreshStats()
-  const now = useNow(running)
+  const timeLeft = useTimeLeft(running)
 
   const sample = items.find((i) => i.id === selectedId) ?? items[0]
 
@@ -131,27 +141,6 @@ export function RunBar() {
       progress = Math.min(1, finished / total)
     }
   }
-
-  const elapsed = stats ? (stats.finishedAt ?? now) - stats.startedAt : 0
-  const elapsedSec = elapsed / 1000
-  let remainingMs = 0
-  if (stats && elapsedSec > 0) {
-    if (durationTotalSec > 0 && processedSec > 0) {
-      const mediaRate = processedSec / elapsedSec
-      remainingMs = Math.max(0, (durationTotalSec - processedSec) / mediaRate) * 1000
-    } else if (finished > 0) {
-      const fileRate = finished / elapsedSec
-      remainingMs = Math.max(0, (stats.total - finished) / fileRate) * 1000
-    }
-  }
-  const timeLeft =
-    !stats || (finished === 0 && processedSec === 0)
-      ? 'Starting…'
-      : elapsed < 1000
-        ? 'Working…'
-        : remainingMs < 1500
-          ? 'Almost done'
-          : `About ${formatDuration(remainingMs)} left`
 
   const { format } = settings
   const videos = `${count.toLocaleString()} ${count === 1 ? 'video' : 'videos'}`
